@@ -1,7 +1,7 @@
 {
   "name": "@homotope/engine",
   "version": "0.2.0",
-  "description": "Raster-to-vector engine (PNG/JPEG → SVG, DXF, PDF, EPS, centerline) in pure TypeScript: no DOM, no dependencies, runs in a Web Worker and in Node.",
+  "description": "Raster-to-vector engine (PNG/JPEG \u2192 SVG, DXF, PDF, EPS, centerline) in pure TypeScript: no DOM, no dependencies, runs in a Web Worker and in Node.",
   "keywords": [
     "vectorize",
     "vectorizer",
@@ -74,7 +74,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && node scripts/fix-dts.mjs",
+    "build": "tsc -p tsconfig.build.json && node scripts/fix-dts.mjs && node scripts/copy-site.mjs",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit -p tsconfig.json",

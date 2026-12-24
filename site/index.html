@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PNG to SVG — Homotope Engine</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          sans-serif;
+        line-height: 1.5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 2rem 1rem 3rem;
+        background: #f6f7f9;
+        color: #18202b;
+      }
+      @media (prefers-color-scheme: dark) {
+        body {
+          background: #11161e;
+          color: #e6ebf1;
+        }
+      }
+      main {
+        max-width: 56rem;
+        margin: 0 auto;
+      }
+      header {
+        text-align: center;
+        margin-bottom: 1.5rem;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(1.7rem, 4vw, 2.4rem);
+        letter-spacing: -0.02em;
+      }
+      header p {
+        margin: 0.4rem 0 0;
+        opacity: 0.75;
+      }
+      .card,
+      .result {
+        background: #fff;
+        border: 1px solid #dfe4ea;
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        .card,
+        .result {
+          background: #1a222e;
+          border-color: #2d3847;
+        }
+      }
+      .drop {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        min-height: 8.5rem;
+        border: 2px dashed #a9b6c6;
+        border-radius: 10px;
+        cursor: pointer;
+        text-align: center;
+        padding: 1rem;
+      }
+      .drop:hover,
+      .drop.over {
+        border-color: #2563eb;
+        background: #eff5ff;
+      }
+      @media (prefers-color-scheme: dark) {
+        .drop:hover,
+        .drop.over {
+          background: #1d2b42;
+        }
+      }
+      .drop span {
+        font-size: 0.875rem;
+        opacity: 0.7;
+      }
+      .controls {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 1rem;
+      }
+      select,
+      button {
+        font: inherit;
+        border-radius: 8px;
+        border: 1px solid #c7d0dc;
+        padding: 0.5rem 0.85rem;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+      }
+      button {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #fff;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      button.secondary {
+        background: transparent;
+        color: inherit;
+        border-color: #a9b6c6;
+      }
+      .status {
+        margin-top: 1rem;
+      }
+      .bar {
+        height: 6px;
+        border-radius: 99px;
+        background: #dfe4ea;
+        overflow: hidden;
+      }
+      .fill {
+        height: 100%;
+        width: 0;
+        background: #2563eb;
+        transition: width 0.12s linear;
+      }
+      .status p,
+      .error {
+        margin: 0.45rem 0 0;
+        font-size: 0.875rem;
+      }
+      .error {
+        color: #c62828;
+      }
+      .preview {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 12rem;
+        padding: 1rem;
+        border-radius: 8px;
+        background-image:
+          linear-gradient(45deg, #e9edf2 25%, transparent 25%),
+          linear-gradient(-45deg, #e9edf2 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #e9edf2 75%),
+          linear-gradient(-45deg, transparent 75%, #e9edf2 75%);
+        background-size: 16px 16px;
+        background-position:
+          0 0,
+          0 8px,
+          8px -8px,
+          -8px 0;
+      }
+      .preview img {
+        max-width: 100%;
+        max-height: 60vh;
+        object-fit: contain;
+      }
+      .details {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-top: 1rem;
+      }
+      .details p {
+        margin: 0;
+        font-size: 0.875rem;
+        opacity: 0.8;
+      }
+      .downloads {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+      footer {
+        text-align: center;
+        font-size: 0.85rem;
+        opacity: 0.7;
+        margin-top: 1.5rem;
+      }
+      a {
+        color: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>PNG to SVG</h1>
+        <p>Trace a raster image into clean vector paths. The work stays in your browser.</p>
+      </header>
+
+      <section class="card">
+        <label class="drop" id="drop" for="file">
+          <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <strong>Choose an image</strong>
+          <span>or drop a PNG, JPEG or WebP here</span>
+          <span id="filename"></span>
+        </label>
+
+        <div class="controls">
+          <label for="preset">Preset</label>
+          <select id="preset">
+            <option value="logo" selected>Logo</option>
+            <option value="illustration">Illustration</option>
+            <option value="pixel-art">Pixel art</option>
+            <option value="line-art">Line art</option>
+            <option value="centerline">Centerline</option>
+            <option value="black-white">Black and white</option>
+            <option value="photo">Photo</option>
+          </select>
+        </div>
+
+        <div class="status" id="status" aria-live="polite" hidden>
+          <div class="bar"><div class="fill" id="fill"></div></div>
+          <p id="statusText"></p>
+        </div>
+        <p class="error" id="error" role="alert" hidden></p>
+      </section>
+
+      <section class="result" id="result" hidden>
+        <div class="preview"><img id="preview" alt="Vector preview" /></div>
+        <div class="details">
+          <p id="stats"></p>
+          <div class="downloads">
+            <button type="button" data-format="svg">Download SVG</button>
+            <button type="button" class="secondary" data-format="dxf" disabled>DXF</button>
+            <button type="button" class="secondary" data-format="pdf" disabled>PDF</button>
+            <button type="button" class="secondary" data-format="eps" disabled>EPS</button>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        Powered by
+        <a href="https://github.com/stevenroman91/homotope-engine">@homotope/engine</a>.
+      </footer>
+    </main>
+
+    <script type="module">
+      const fileInput = document.querySelector('#file');
+      const drop = document.querySelector('#drop');
+      const filename = document.querySelector('#filename');
+      const preset = document.querySelector('#preset');
+      const status = document.querySelector('#status');
+      const statusText = document.querySelector('#statusText');
+      const fill = document.querySelector('#fill');
+      const error = document.querySelector('#error');
+      const result = document.querySelector('#result');
+      const preview = document.querySelector('#preview');
+      const stats = document.querySelector('#stats');
+      const buttons = [...document.querySelectorAll('[data-format]')];
+
+      const worker = new Worker('/vectorize-worker.js', { type: 'module' });
+      let bitmap = null;
+      let svg = '';
+      let stem = 'image';
+      let previewUrl = '';
+
+      function showError(message) {
+        error.textContent = message;
+        error.hidden = false;
+        status.hidden = true;
+        result.hidden = true;
+      }
+
+      function save(text, mime, ext) {
+        if (previewUrl && ext === 'svg') URL.revokeObjectURL(previewUrl);
+        const url = URL.createObjectURL(new Blob([text], { type: mime }));
+        if (ext === 'svg') previewUrl = url;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${stem}.${ext}`;
+        a.click();
+      }
+
+      async function loadFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showError('Choose a PNG, JPEG or WebP image.');
+          return;
+        }
+        error.hidden = true;
+        stem = file.name.replace(/\.[^.]+$/, '') || 'image';
+        try {
+          bitmap = await createImageBitmap(file);
+          filename.textContent = `${file.name} (${bitmap.width}×${bitmap.height})`;
+          run();
+        } catch (cause) {
+          showError(`Cannot read this image: ${cause.message}`);
+        }
+      }
+
+      function run() {
+        if (!bitmap) return;
+        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+        status.hidden = false;
+        fill.style.width = '0%';
+        statusText.textContent = 'Starting...';
+        result.hidden = true;
+        buttons.forEach((button) => (button.disabled = true));
+        worker.postMessage({ image, preset: preset.value }, [image.data.buffer]);
+      }
+
+      worker.onmessage = async (event) => {
+        const msg = event.data;
+        if (msg.type === 'progress') {
+          fill.style.width = `${Math.round(msg.progress * 100)}%`;
+          statusText.textContent = `${msg.stage} — ${Math.round(msg.progress * 100)}%`;
+        } else if (msg.type === 'error') {
+          showError(msg.message);
+        } else if (msg.type === 'done') {
+          svg = msg.svg;
+          status.hidden = true;
+          result.hidden = false;
+          if (previewUrl) URL.revokeObjectURL(previewUrl);
+          previewUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+          preview.src = previewUrl;
+          stats.textContent =
+            `${msg.width}×${msg.height} · ${msg.stats.colors} colors · ` +
+            `${msg.stats.paths} paths · ${msg.stats.nodes} nodes · ` +
+            `${(svg.length / 1024).toFixed(1)} kB`;
+          buttons.forEach((button) => (button.disabled = false));
+        }
+      };
+
+      worker.onerror = (event) => showError(event.message || 'The vectorizer worker failed.');
+
+      fileInput.addEventListener('change', () => loadFile(fileInput.files[0]));
+      preset.addEventListener('change', run);
+
+      drop.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        drop.classList.add('over');
+      });
+      drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+      drop.addEventListener('drop', (event) => {
+        event.preventDefault();
+        drop.classList.remove('over');
+        loadFile(event.dataTransfer.files[0]);
+      });
+
+      for (const button of buttons) {
+        button.addEventListener('click', async () => {
+          const format = button.dataset.format;
+          if (!svg) return;
+          try {
+            if (format === 'svg') {
+              save(svg, 'image/svg+xml', 'svg');
+            } else {
+              const { convertSvg, FORMAT_INFO } = await import('/export/index.js');
+              save(convertSvg(svg, format), FORMAT_INFO[format].mime, FORMAT_INFO[format].ext);
+            }
+          } catch (cause) {
+            showError(`Cannot export ${format.toUpperCase()}: ${cause.message}`);
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
