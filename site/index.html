@@ -199,14 +199,19 @@
     <main>
       <header>
         <h1>PNG to SVG</h1>
-        <p>Trace a raster image into clean vector paths. The work stays in your browser.</p>
+        <p>Trace a raster image, or an SVG that contains an embedded image. Nothing is uploaded.</p>
       </header>
 
       <section class="card">
         <label class="drop" id="drop" for="file">
-          <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+          <input
+            id="file"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,.svg,image/svg+xml"
+            hidden
+          />
           <strong>Choose an image</strong>
-          <span>or drop a PNG, JPEG or WebP here</span>
+          <span>or drop a PNG, JPEG, WebP or SVG here</span>
           <span id="filename"></span>
         </label>
 
@@ -263,6 +268,8 @@
       const stats = document.querySelector('#stats');
       const buttons = [...document.querySelectorAll('[data-format]')];
 
+      import { svgEmbeddedImage } from '/svg-image.js';
+
       const worker = new Worker('/vectorize-worker.js', { type: 'module' });
       let bitmap = null;
       let svg = '';
@@ -288,14 +295,21 @@
 
       async function loadFile(file) {
         if (!file || !file.type.startsWith('image/')) {
-          showError('Choose a PNG, JPEG or WebP image.');
+          showError('Choose a PNG, JPEG, WebP or SVG image.');
           return;
         }
         error.hidden = true;
         stem = file.name.replace(/\.[^.]+$/, '') || 'image';
         try {
-          bitmap = await createImageBitmap(file);
-          filename.textContent = `${file.name} (${bitmap.width}×${bitmap.height})`;
+          let source = file;
+          let label = file.name;
+          if (file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')) {
+            const embedded = svgEmbeddedImage(await file.text());
+            source = embedded.blob;
+            label = `${file.name} (embedded ${embedded.mime.split('/')[1].toUpperCase()})`;
+          }
+          bitmap = await createImageBitmap(source);
+          filename.textContent = `${label} · ${bitmap.width}×${bitmap.height}`;
           run();
         } catch (cause) {
           showError(`Cannot read this image: ${cause.message}`);
