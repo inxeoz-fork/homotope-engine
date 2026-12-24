@@ -1,5 +1,7 @@
 name = "homotope-engine"
 compatibility_date = "2026-12-24"
+main = "worker.js"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
